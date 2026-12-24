@@ -31,22 +31,18 @@ without the baseline/adaptive workload matrix.
 
 | Mode | Simulated cycles | Mean read latency | Max waiting | Row hits | Bank conflicts | Turnarounds | Host ms |
 |---|---:|---:|---:|---:|---:|---:|---:|
-| Baseline FRFCFS/Open | 5844 | 868.86 | 4278 | 85 | 80 | 65 | 0.848 |
-| Adaptive/AdaptiveRow | 5684 | 572.62 | 3972 | 92 | 84 | 63 | 0.802 |
+| Baseline FRFCFS/Open | 5608 | 862.26 | 4278 | 85 | 80 | 65 | 0.848 |
+| Adaptive/AdaptiveRow | 5780 | 794.62 | 4069 | 85 | 77 | 69 | 0.935 |
 
-This controlled run shows lower mean read latency but higher simulated cycles and
-maximum wait, so it is not presented as an across-workload improvement. More
-seeds and the required workload families remain necessary.
+This controlled run is the current v1.1.1 seed-1 reference.
 
-The expanded matrix contains 36 rows (six workloads × three seeds × two modes),
-validated by `tools/regression_guard.py`. Mean read latency, baseline → adaptive,
-was: sequential 840.12 → 559.36; random 1408.01 → 1030.04; row-local 893.52 →
-590.92; bank-conflict 5139.28 → 3664.41; read/write 1398.35 → 982.91; and
-multi-stream 768.39 → 529.83 cycles. Mean simulated cycles changed respectively
-from 5828 → 5655.3, 9471 → 8438, 5721.7 → 6035.3, 29224 → 26840, 7769 → 7237,
-and 4738.33 → 4869. These are small deterministic experiments, not a claim of
-general superiority.
+The current v1.1.1 matrix contains 36 rows (six workloads × three seeds × two
+modes), validated by `tools/regression_guard.py`. Seed-1 mean read latency,
+baseline → adaptive, is: sequential 862.26 → 794.62; random 1421.52 → 1249.26;
+bank-conflict 4773.00 → 3283.00; read/write 1255.71 → 976.85; and multi-stream
+696.16 → 704.56. Multi-stream is a documented regression; these are small
+deterministic experiments, not a claim of general superiority.
 
-The resource guard passed with a maximum benchmark-process RSS of 20,168 KiB
+The resource guard passed with a maximum benchmark-process RSS of 20,048 KiB
 (well below the 512 MiB limit); all 7,200 submitted benchmark requests were
 accounted for as served, forwarded, or coalesced completions.

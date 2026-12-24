@@ -165,6 +165,7 @@ bool ControllerBase::send(Request& req) {
       // The request will depart at the next cycle
       req.arrive = m_clk;
       req.depart = m_clk + 1;
+      req.is_forwarded = true;
       req.id = m_next_req_id++;
       m_pending.push_back(req);
       s_num_read_reqs++;
@@ -474,6 +475,7 @@ void ControllerBase::serve_completed_reads() {
       break;
     }
     s_read_latency += req.depart - req.arrive;
+    if (req.is_forwarded) ++s_num_read_reqs_served;
     if (m_latency_samples.size() < 4096) m_latency_samples.push_back(req.depart - req.arrive);
     else m_latency_samples[static_cast<size_t>(req.id) % m_latency_samples.size()] = req.depart - req.arrive;
     if (req.callback) {
@@ -492,7 +494,7 @@ void ControllerBase::set_write_mode() {
       m_is_write_mode = true;
     }
   } else {
-    const bool timed_out = m_max_write_drain_cycles > 0 && (m_clk - m_write_mode_since) >= m_max_write_drain_cycles;
+    const bool timed_out = m_adaptive_drain && m_max_write_drain_cycles > 0 && (m_clk - m_write_mode_since) >= m_max_write_drain_cycles;
     if (((m_write_buffer.size() < m_wr_low_watermark * m_write_buffer.max_size) && m_read_buffer.size() != 0) || timed_out) {
       m_is_write_mode = false;
     }

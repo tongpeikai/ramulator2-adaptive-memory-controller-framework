@@ -30,6 +30,7 @@ struct Request {
   int command = -1;        // Current command to issue to progress the request
   int final_command = -1;  // Terminal command needed to complete the request
   bool is_stat_updated = false;
+  bool is_forwarded = false;
 
   Clk_t arrive = -1;  // Clock cycle when the request arrives at the memory controller
   Clk_t depart = -1;  // Clock cycle when the request departs the memory controller

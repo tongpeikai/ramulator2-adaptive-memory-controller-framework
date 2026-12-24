@@ -14,7 +14,6 @@ class AdaptiveScheduler : public IScheduler, public Implementation {
   int m_last_bank = -1, m_last_row = -1;
   Clk_t m_starvation_threshold = 512;
   float m_fairness_weight = 0.25f;
-  std::unordered_map<int, uint64_t> m_served_by_source;
   void init() override {
     m_ctrl = cast_parent<ControllerBase>();
     RAMULATOR_PARSE_PARAM(m_alpha, float, "ewma_alpha").default_val(.125f);
@@ -29,6 +28,15 @@ class AdaptiveScheduler : public IScheduler, public Implementation {
     if (buffer.size() == 0) return buffer.end();
     const float pressure = float(buffer.size()) / float(std::max<size_t>(1, buffer.max_size));
     m_pressure += m_alpha * (pressure - m_pressure);
+    m_bank_occupancy.clear(); m_bank_conflicts.clear();
+    for (auto& pending : buffer) {
+      const int b = m_ctrl->m_device.get_flat_bank_id(pending.addr_vec);
+      if (b >= 0) {
+        ++m_bank_occupancy[b];
+        if (m_ctrl->m_device.check_node_open(pending.final_command, pending.addr_vec, m_ctrl->m_clk) &&
+            !m_ctrl->m_device.check_rowbuffer_hit(pending.final_command, pending.addr_vec, m_ctrl->m_clk)) ++m_bank_conflicts[b];
+      }
+    }
     if (m_last_update != m_ctrl->m_clk) { m_last_update=m_ctrl->m_clk; }
     auto best=buffer.end(); double best_score=-std::numeric_limits<double>::infinity();
     for (auto it=buffer.begin(); it!=buffer.end(); ++it) {
@@ -42,7 +50,7 @@ class AdaptiveScheduler : public IScheduler, public Implementation {
       const float locality = std::clamp(m_locality + (observed_local ? m_alpha : 0.0f), 0.0f, 1.0f);
       const double age=std::max<Clk_t>(0,m_ctrl->m_clk-it->arrive);
       const double starvation = age >= m_starvation_threshold ? 1.0e9 + age : 0.0;
-      const double fairness = it->source_id >= 0 ? m_fairness_weight * std::min<uint64_t>(m_served_by_source[it->source_id], 1000000) : 0.0;
+      const double fairness = 0.0; // QoS service accounting is owned by ControllerBase at retirement.
       const double pressure_weight = 1.0 + 2.0 * m_pressure;
       const double bank_load = bank >= 0 ? double(m_bank_occupancy[bank] + m_bank_conflicts[bank]) / double(1 + m_bank_services[bank]) : 0.0;
       const double score=starvation+m_age_weight*std::min(age,1000000.0)+m_hit_weight*pressure_weight*(hit?1+locality:0)+m_bank_weight/(1.0+bank_load)-fairness;
@@ -51,8 +59,6 @@ class AdaptiveScheduler : public IScheduler, public Implementation {
     if (best == buffer.end()) m_ctrl->record_timing_wait();
     else {
       const int bank=m_ctrl->m_device.get_flat_bank_id(best->addr_vec);
-      if (bank >= 0) { ++m_bank_occupancy[bank]; if (best->command == best->final_command) ++m_bank_services[bank]; }
-      if (best->source_id >= 0) ++m_served_by_source[best->source_id];
       if (best->addr_vec.size()) { m_last_bank=bank; m_last_row=best->addr_vec.back();
         const bool hit = m_ctrl->m_device.check_rowbuffer_hit(best->final_command, best->addr_vec, m_ctrl->m_clk);
         m_locality += m_alpha * ((hit?1.0f:0.0f)-m_locality);

@@ -10,7 +10,8 @@ def run(adaptive: bool, seed: int = 1, workload: str = "mixed"):
     scheduler = ramulator.scheduler.Adaptive() if adaptive else ramulator.scheduler.FRFCFS()
     policy = ramulator.row_policy.AdaptiveRow() if adaptive else ramulator.row_policy.Open()
     dut = ControllerUnderTest.make_generic_ddr(dram, scheduler=scheduler, row_policy=policy,
-                                                adaptive_drain=adaptive, max_write_drain_cycles=64)
+                                                adaptive_drain=adaptive, max_write_drain_cycles=64,
+                                                num_cores=2)
     for i in range(200):
         n = i + seed * 3
         if workload == "sequential": row, bank = n // 16, (n // 4) % 4
@@ -40,7 +41,7 @@ def run(adaptive: bool, seed: int = 1, workload: str = "mixed"):
             "p99_read_latency": stats["p99_read_latency"],
             "row_hits": stats["row_hits"], "bank_conflicts": stats["bank_conflicts"],
             "turnarounds": stats["read_write_turnarounds"],
-            "served": stats["num_read_reqs_served"] + stats["num_read_reqs_forwarded"] + stats["num_write_reqs_served"] + stats["num_write_reqs_coalesced"],
+            "served": stats["num_read_reqs_served"] + stats["num_write_reqs_served"] + stats["num_write_reqs_coalesced"],
             "submitted": stats["num_read_reqs"] + stats["num_write_reqs"],
             "peak_rss_kb": resource.getrusage(resource.RUSAGE_SELF).ru_maxrss,
             "wall_ms": wall_ms}

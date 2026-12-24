@@ -1707,9 +1707,9 @@ The v1.1.0 controller uses relative EWMA pressure weights, observed row locality
 bounded per-bank occupancy/service/conflict pressure, reachable adaptive drain
 hysteresis, and bounds-safe latency telemetry. The regenerated deterministic matrix
 contains 36 rows and 18 exact baseline/adaptive pairs. Seed-1 examples show sequential
-cycles/mean latency 5844/868.86 → 5780/794.63, random 9471/1408.01 → 8712/1341.49,
-bank-conflict 29224/5139.28 → 24637/4414.12, and read/write 7769/1398.35 →
-7148/1281.11. Multi-stream is explicitly mixed (5072/751.03 → 4855/793.87),
+cycles/mean latency 5608/862.26 → 5780/794.62, random 8410/1421.52 → 8712/1249.26,
+bank-conflict 30267/4773.00 → 24637/3283.00, and read/write 7681/1255.71 →
+7148/976.85. Multi-stream is explicitly mixed (4464/696.16 → 4855/704.56),
 illustrating that completion time and mean latency can move differently.
 
 ## Abstract

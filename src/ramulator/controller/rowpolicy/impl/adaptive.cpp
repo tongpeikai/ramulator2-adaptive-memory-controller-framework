@@ -18,9 +18,10 @@ class AdaptiveRowPolicy : public IRowPolicy, public Implementation {
     const bool hit=m_dev->check_rowbuffer_hit(req.final_command,req.addr_vec,m_ctrl->m_clk);
     m_hit_ewma += .125f*((hit?1.0f:0.0f)-m_hit_ewma);
     // Close only when locality is low; this is opportunistic and never bypasses timing.
-    if (!hit && m_hit_ewma < .35f && req.command==req.final_command && m_dev->m_spec->has_command("RDA")) {
-      const int rda=m_dev->m_spec->get_command_id("RDA");
-      if (m_ctrl->check_timing(rda,req.addr_vec)) { req.command=rda; req.final_command=rda; }
+    const char* close_name = req.type_id == Request::Type::Write ? "WRA" : "RDA";
+    if (!hit && m_hit_ewma < .35f && req.command==req.final_command && m_dev->m_spec->has_command(close_name)) {
+      const int close_cmd=m_dev->m_spec->get_command_id(close_name);
+      if (m_ctrl->check_timing(close_cmd,req.addr_vec)) { req.command=close_cmd; req.final_command=close_cmd; }
     }
   }
   void on_issue(const Request& req) override {
