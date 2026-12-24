@@ -8,7 +8,9 @@ monotonic and bounded to preserve forward progress. Requests older than
 `starvation_threshold` receive a bounded dominant priority boost.
 
 `row_policy: AdaptiveRow` makes opportunistic close decisions only after checking the
-actual command timing. `adaptive_drain` adds bounded hysteresis and a maximum write
+actual command timing. Adaptive scheduling weights are relative to queue pressure and
+observed row locality; bank selection uses bounded occupancy/service/conflict pressure.
+`adaptive_drain` adds bounded hysteresis and a maximum write
 drain interval to the shared `set_write_mode()` path, so GenericDDR, LPDDR, HBM,
 PUM, and security controllers retain their protocol-specific issue logic.
 

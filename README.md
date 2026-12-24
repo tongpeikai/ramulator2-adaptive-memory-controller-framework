@@ -1701,6 +1701,17 @@ The start page lists one live session per channel of each simulation run; **Open
 The streamer finds the visualizer's access token on its own on the same machine and in the Docker setup; elsewhere, set `RAMULATOR_VISUALIZER_TOKEN`.
 # Adaptive Memory Controller Framework
 
+### v1.1.0 quality upgrade
+
+The v1.1.0 controller uses relative EWMA pressure weights, observed row locality,
+bounded per-bank occupancy/service/conflict pressure, reachable adaptive drain
+hysteresis, and bounds-safe latency telemetry. The regenerated deterministic matrix
+contains 36 rows and 18 exact baseline/adaptive pairs. Seed-1 examples show sequential
+cycles/mean latency 5844/868.86 → 5780/794.63, random 9471/1408.01 → 8712/1341.49,
+bank-conflict 29224/5139.28 → 24637/4414.12, and read/write 7769/1398.35 →
+7148/1281.11. Multi-stream is explicitly mixed (5072/751.03 → 4855/793.87),
+illustrating that completion time and mean latency can move differently.
+
 ## Abstract
 
 Ramulator2 provides a cycle-accurate DRAM simulator with an opt-in adaptive

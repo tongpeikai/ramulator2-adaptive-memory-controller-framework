@@ -431,20 +431,20 @@ void ControllerBase::update_request_stats(ReqBuffer::iterator& req) {
     if (m_device.check_rowbuffer_hit(req->final_command, req->addr_vec, m_clk)) {
       s_read_row_hits++;
       s_row_hits++;
-      if (req->source_id != -1) {
+      if (req->source_id >= 0 && req->source_id < static_cast<int>(s_read_row_hits_per_core.size())) {
         s_read_row_hits_per_core[req->source_id]++;
       }
     } else if (m_device.check_node_open(req->final_command, req->addr_vec, m_clk)) {
       s_bank_conflicts++;
       s_read_row_conflicts++;
       s_row_conflicts++;
-      if (req->source_id != -1) {
+      if (req->source_id >= 0 && req->source_id < static_cast<int>(s_read_row_conflicts_per_core.size())) {
         s_read_row_conflicts_per_core[req->source_id]++;
       }
     } else {
       s_read_row_misses++;
       s_row_misses++;
-      if (req->source_id != -1) {
+      if (req->source_id >= 0 && req->source_id < static_cast<int>(s_read_row_misses_per_core.size())) {
         s_read_row_misses_per_core[req->source_id]++;
       }
     }
@@ -475,7 +475,7 @@ void ControllerBase::serve_completed_reads() {
     }
     s_read_latency += req.depart - req.arrive;
     if (m_latency_samples.size() < 4096) m_latency_samples.push_back(req.depart - req.arrive);
-    else m_latency_samples[static_cast<size_t>(s_read_latency) % m_latency_samples.size()] = req.depart - req.arrive;
+    else m_latency_samples[static_cast<size_t>(req.id) % m_latency_samples.size()] = req.depart - req.arrive;
     if (req.callback) {
       req.callback(req);
     }
@@ -487,7 +487,7 @@ void ControllerBase::set_write_mode() {
   const bool old_mode = m_is_write_mode;
   if (!m_is_write_mode) {
     float pressure = m_write_buffer.max_size ? float(m_write_buffer.size()) / m_write_buffer.max_size : 0.0f;
-    float dynamic_high = m_adaptive_drain ? std::clamp(m_wr_low_watermark + pressure * (1.0f - m_wr_low_watermark), m_wr_low_watermark, 1.0f) : m_wr_high_watermark;
+    float dynamic_high = m_adaptive_drain ? std::clamp(m_wr_high_watermark + (1.0f - pressure) * (m_wr_high_watermark - m_wr_low_watermark), m_wr_high_watermark, 1.0f) : m_wr_high_watermark;
     if ((m_write_buffer.size() > dynamic_high * m_write_buffer.max_size) || m_read_buffer.size() == 0) {
       m_is_write_mode = true;
     }
